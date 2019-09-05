@@ -21,7 +21,7 @@ BOOL EnableWindowsPrivilege(WCHAR *Privilege)
 	return TRUE;
 }
 
-INT IsElevated()
+BOOL IsElevated()
 {
 	BOOL fRet = FALSE;
 	HANDLE hToken = NULL;
