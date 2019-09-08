@@ -97,11 +97,49 @@ CreateCustomProcess(HANDLE token, WCHAR path[], int isArg, WCHAR arg[])
 
 	if (!ret)
 	{
-		DWORD lastError;
-		lastError = GetLastError();
-		wprintf(L"CreateProcessWithTokenW: %d\n", lastError);
+		DWORD lastError = GetLastError();
+		MessageBoxW(NULL, lastError, L"CreateProcessWithTokenW error", NULL);
 		return 1;
 	}
+}
+
+DWORD findPid(char path[])
+{
+	// Get the list of process identifiers.
+	DWORD aProcesses[1024], cbNeeded, cProcesses, pid = 0;
+	unsigned int i;
+
+	if (!EnumProcesses(aProcesses, sizeof(aProcesses), &cbNeeded))
+	{
+		return 1;
+	}
+
+	// Calculate how many process identifiers were returned.
+	cProcesses = cbNeeded / sizeof(DWORD);
+
+	// Print the name and process identifier for each process.
+	for (i = 0; i < cProcesses; i++)
+	{
+		if (aProcesses[i] != 0)
+		{
+			TCHAR szProcessName[MAX_PATH] = TEXT("<unknown>");
+			// Get a handle to the process.
+			HANDLE hProcess = OpenProcess(PROCESS_QUERY_INFORMATION |
+											  PROCESS_VM_READ,
+										  FALSE, aProcesses[i]);
+
+			char exe_path[1028];
+			ZeroMemory(exe_path, 1028);
+			GetModuleFileNameExA(hProcess, 0, exe_path, sizeof(exe_path) - 1);
+
+			if (!strcmp(exe_path, path))
+			{
+				pid = aProcesses[i];
+				break;
+			}
+		}
+	}
+	return pid;
 }
 
 int main(int argc, WCHAR **argv)
@@ -130,47 +168,8 @@ int main(int argc, WCHAR **argv)
 		printf("StartService: %d\n", e);
 	}
 
-	// Get the list of process identifiers.
-	DWORD aProcesses[1024], cbNeeded, cProcesses;
-	unsigned int i;
-
-	if (!EnumProcesses(aProcesses, sizeof(aProcesses), &cbNeeded))
-	{
-		return 1;
-	}
-
-	// Calculate how many process identifiers were returned.
-	cProcesses = cbNeeded / sizeof(DWORD);
-
-	char lsass[] = {"C:\\Windows\\System32\\lsass.exe"};
-	char ti[] = {"C:\\Windows\\servicing\\TrustedInstaller.exe"};
-	// Print the name and process identifier for each process.
-	for (i = 0; i < cProcesses; i++)
-	{
-		if (aProcesses[i] != 0)
-		{
-			TCHAR szProcessName[MAX_PATH] = TEXT("<unknown>");
-			// Get a handle to the process.
-			HANDLE hProcess = OpenProcess(PROCESS_QUERY_INFORMATION |
-											  PROCESS_VM_READ,
-										  FALSE, aProcesses[i]);
-
-			char exe_path[1028];
-			ZeroMemory(exe_path, 1028);
-			GetModuleFileNameExA(hProcess, 0, exe_path, sizeof(exe_path) - 1);
-
-			if (argc < 2 && !strcmp(exe_path, lsass))
-			{
-				pid = aProcesses[i];
-				break;
-			}
-			else if (argc >= 2 && !strcmp(exe_path, ti))
-			{
-				pid = aProcesses[i];
-				break;
-			}
-		}
-	}
+	if (argc < 2) pid = findPid("C:\\Windows\\System32\\lsass.exe");
+	else pid = findPid("C:\\Windows\\servicing\\TrustedInstaller.exe");
 
 	if (!pid)
 	{
