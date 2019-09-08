@@ -142,46 +142,11 @@ DWORD findPid(char path[])
 	return pid;
 }
 
-int main(int argc, WCHAR **argv)
+HANDLE duplicateToken(DWORD pid)
 {
-#undef main
-	DWORD LastError, pid = 0;
-
-	if (!IsElevated())
-	{
-		MessageBox(NULL, "You have to run this process as administrator!", "Error", NULL);
-		return 1;
-	}
-
-	if (argc > 1)
-	{
-		SC_HANDLE manager = OpenSCManager(NULL, NULL, SC_MANAGER_CONNECT);
-		int e = GetLastError();
-		printf("OpenSCManager: %d\n", e);
-
-		SC_HANDLE tis = OpenServiceA(manager, "TrustedInstaller", SERVICE_ALL_ACCESS);
-		e = GetLastError();
-		printf("OpenService: %d\n", e);
-
-		StartService(tis, 0, NULL);
-		e = GetLastError();
-		printf("StartService: %d\n", e);
-	}
-
-	if (argc < 2) pid = findPid("C:\\Windows\\System32\\lsass.exe");
-	else pid = findPid("C:\\Windows\\servicing\\TrustedInstaller.exe");
-
-	if (!pid)
-	{
-		MessageBox(NULL, "Can't find good pid to elevate!", "Error", NULL);
-		exit(1);
-	}
-
 	/* Process ID definition */
 	if ((pid == NULL) || (pid == 0))
-		return 1;
-
-	wprintf(L"[+] Pid Chosen: %d\n", pid);
+		exit(1);
 
 	// Retrieves the remote process token.
 	HANDLE pToken = GetAccessToken(pid);
@@ -196,7 +161,39 @@ int main(int argc, WCHAR **argv)
 		wprintf(L"ERROR: Could not duplicate process token [%d]\n", LastError);
 		return 1;
 	}
-	wprintf(L"Process token has been duplicated.\n");
+	return pNewToken;
+}
+
+void startTrustedInstaller()
+{
+	SC_HANDLE manager = OpenSCManager(NULL, NULL, SC_MANAGER_CONNECT);
+	SC_HANDLE tis = OpenServiceA(manager, "TrustedInstaller", SERVICE_ALL_ACCESS);
+	StartService(tis, 0, NULL);
+}
+
+int main(int argc, WCHAR **argv)
+{
+#undef main
+	DWORD LastError, pid = 0;
+
+	if (!IsElevated())
+	{
+		MessageBox(NULL, "You have to run this process as administrator!", "Error", NULL);
+		return 1;
+	}
+
+	if (argc > 1) startTrustedInstaller();
+
+	if (argc < 2) pid = findPid("C:\\Windows\\System32\\lsass.exe");
+	else pid = findPid("C:\\Windows\\servicing\\TrustedInstaller.exe");
+
+	if (!pid)
+	{
+		MessageBox(NULL, "Can't find good pid to elevate!", "Error", NULL);
+		exit(1);
+	}
+
+	HANDLE pNewToken = duplicateToken(pid);
 
 	/* Starts a new process with SYSTEM token */
 	if (argc < 2)
