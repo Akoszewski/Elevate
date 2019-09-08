@@ -81,7 +81,7 @@ HANDLE GetAccessToken(DWORD pid)
 	return AccessToken;
 }
 
-CreateCustomProcess(HANDLE token, WCHAR path, int isArg, WCHAR arg)
+CreateCustomProcess(HANDLE token, WCHAR path[], int isArg, WCHAR arg[])
 {
 	STARTUPINFO si;
 	PROCESS_INFORMATION pi;
@@ -93,7 +93,6 @@ CreateCustomProcess(HANDLE token, WCHAR path, int isArg, WCHAR arg)
 	HMODULE adbLib = LoadLibrary("advapi32.dll");
 	BOOL(*CreateProcessWithTokenWPtr)
 	(HANDLE, DWORD, LPCWSTR, LPWSTR, DWORD, LPVOID, LPCWSTR, LPSTARTUPINFOW, LPPROCESS_INFORMATION) = GetProcAddress(adbLib, "CreateProcessWithTokenW");
-	
 	ret = (*CreateProcessWithTokenWPtr)(token, LOGON_NETCREDENTIALS_ONLY, path, isArg ? arg : NULL, CREATE_NEW_CONSOLE, NULL, NULL, &si, &pi);
 
 	if (!ret)
@@ -231,7 +230,7 @@ int main(int argc, WCHAR **argv)
 	}
 	else
 	{
-		WCHAR exe[] = L"C:\\windows\\system32\\cmd.exe";
+		WCHAR exe[] = L"C:\\Windows\\system32\\cmd.exe";
 		CreateCustomProcess(pNewToken, exe, 0, L"");
 	}
 	return 0;
