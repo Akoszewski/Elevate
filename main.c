@@ -200,27 +200,6 @@ int main(int argc, WCHAR **argv)
 	wprintf(L"Process token has been duplicated.\n");
 
 	/* Starts a new process with SYSTEM token */
-	if (!EnableWindowsPrivilege(SE_ASSIGNPRIMARYTOKEN_NAME))
-	{
-		wprintf(L"Could not enable privilege assign primary token SE_ASSIGNPRIMARYTOKEN_NAME!\n");
-		return 1;
-	}
-	if (!EnableWindowsPrivilege(SE_CREATE_TOKEN_NAME))
-	{
-		wprintf(L"Could not enable privilege SE_CREATE_TOKEN_NAME!\n");
-		return 1;
-	}
-	if (!EnableWindowsPrivilege(TEXT("SeDelegateSessionUserImpersonatePrivilege")))
-	{
-		wprintf(L"Could not enable privilege SeDelegateSessionUserImpersonatePrivilege!\n");
-		return 1;
-	}
-	if (!EnableWindowsPrivilege(SE_IMPERSONATE_NAME))
-	{
-		wprintf(L"Could not enable privilege SE_IMPERSONATE_NAME!\n");
-		return 1;
-	}
-
 	if (argc < 2)
 	{
 		WCHAR exe[2048];
